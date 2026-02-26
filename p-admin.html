@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STASIS | ADMIN CONTROL</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐆</text></svg>">
+    <link rel="stylesheet" href="css/style.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/config.js"></script>
+
+    <script>
+        async function checkAuth() {
+            const { data: { session }, error } = await _supabase.auth.getSession();
+            if (!session || error) {
+                window.location.replace("login.html");
+            }
+        }
+        checkAuth();
+    </script>
+    
+    <style>
+        body { background: #000; color: #fff; font-family: 'Inter', sans-serif; margin: 0; }
+        nav { display: flex; justify-content: space-between; align-items: center; padding: 20px 6%; border-bottom: 1px solid #222; }
+        .logo { letter-spacing: 5px; font-weight: 900; }
+        .admin-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; padding: 60px 6%; }
+        .control-panel { background: #111; padding: 40px; border-radius: 4px; border: 1px solid #222; }
+        
+        /* Form Styling */
+        input, textarea { 
+            width: 100%; 
+            background: #000; 
+            border: 1px solid #333; 
+            color: #fff; 
+            padding: 12px; 
+            margin-bottom: 15px; 
+            box-sizing: border-box; 
+            font-family: inherit;
+        }
+        textarea { height: 100px; resize: none; text-transform: uppercase; font-size: 11px; letter-spacing: 1px; }
+        
+        .inventory-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px solid #222; }
+        .btn-delete { background: #ff4444; color: white; border: none; padding: 8px 15px; cursor: pointer; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
+        .btn-premium { background: #fff; color: #000; border: none; padding: 15px; width: 100%; font-weight: 900; cursor: pointer; letter-spacing: 2px; text-transform: uppercase; }
+        
+        h2 { font-size: 0.8rem; margin-bottom: 25px; border-left: 3px solid #fff; padding-left: 10px; text-transform: uppercase; letter-spacing: 3px; color: #888; }
+    </style>
+</head>
+<body>
+    
+    <nav>
+        <div class="logo">STASIS ADMIN</div>
+        <button onclick="logout()" class="btn-premium" style="width:auto; padding: 10px 20px;">EXIT</button>
+    </nav>
+
+    <div class="admin-grid">
+        <div class="control-panel">
+            <h2>NEW DROP</h2>
+            <input type="text" id="name" placeholder="PRODUCT NAME">
+            <input type="number" id="price" placeholder="PRICE (₦)">
+            <input type="number" id="stock" placeholder="INITIAL STOCK">
+            
+            <label style="font-size: 10px; color: #444; margin-bottom: 5px; display: block;">PRODUCT DESCRIPTION / TECH SPECS</label>
+            <textarea id="description" placeholder="E.G. 450GSM FRENCH TERRY. BOXY FIT. VINTAGE WASH."></textarea>
+            
+            <label style="font-size: 10px; color: #444; margin-bottom: 5px; display: block;">PRODUCT IMAGE</label>
+            <input type="file" id="image" accept="image/*">
+            
+            <button class="btn-premium" id="pubBtn" onclick="handlePublish()">PUBLISH TO SHOP</button>
+        </div>
+
+        <div class="control-panel">
+            <h2>LIVE INVENTORY</h2>
+            <div id="admin-inventory">
+                <p style="color:#444;">Loading items...</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin-controls" style="max-width: 600px; margin: 0 auto 100px; padding: 40px; background: #0a0a0a; border: 1px solid #222;">
+        <h2 style="border-left: 3px solid #ff4444;">SYSTEM OVERRIDE</h2>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; padding-bottom: 20px; border-bottom: 1px solid #111;">
+            <span style="font-size: 12px; letter-spacing: 1px;">STOREFRONT STATUS</span>
+            <button id="toggle-btn" onclick="toggleStore()" style="padding: 12px 24px; font-weight: 900; border: none; cursor: pointer; border-radius: 2px;">
+                FETCHING...
+            </button>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 15px;">
+            <label style="font-size: 10px; color: #666; letter-spacing: 1px;">SCHEDULE NEXT DROP (COUNTDOWN)</label>
+            <div style="display: flex; gap: 10px;">
+                <input type="datetime-local" id="opening-time-input" style="margin:0; flex: 1;">
+                <button onclick="saveOpeningTime()" style="background: #fff; color: #000; padding: 0 20px; font-weight: 900; border: none; cursor: pointer;">SET TIMER</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- STORE SETTINGS LOGIC ---
+        async function syncAdminPanel() {
+            const { data, error } = await _supabase.from('site_settings').select('*').eq('id', 1).single();
+            if (error) return;
+
+            const btn = document.getElementById('toggle-btn');
+            const timeInput = document.getElementById('opening-time-input');
+
+            if (data.is_open) {
+                btn.innerText = "SITE IS LIVE (LOCK IT)";
+                btn.style.background = "#ff4444";
+                btn.style.color = "white";
+            } else {
+                btn.innerText = "SITE IS HIDDEN (OPEN IT)";
+                btn.style.background = "#00c851";
+                btn.style.color = "white";
+            }
+
+            if (data.opening_time) {
+                const date = new Date(data.opening_time);
+                date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+                timeInput.value = date.toISOString().slice(0, 16);
+            }
+        }
+
+        async function toggleStore() {
+            const { data } = await _supabase.from('site_settings').select('is_open').single();
+            const { error } = await _supabase.from('site_settings').update({ is_open: !data.is_open }).eq('id', 1);
+            if (!error) syncAdminPanel();
+        }
+
+        async function saveOpeningTime() {
+            const val = document.getElementById('opening-time-input').value;
+            if (!val) return alert("Select time first");
+            const isoDate = new Date(val).toISOString();
+            const { error } = await _supabase.from('site_settings').update({ opening_time: isoDate }).eq('id', 1);
+            if (!error) alert("Countdown updated.");
+        }
+
+        async function logout() {
+            await _supabase.auth.signOut();
+            window.location.href = "login.html";
+        }
+
+        _supabase.auth.onAuthStateChange((event, session) => {
+            if (session) syncAdminPanel();
+            else window.location.href = "login.html";
+        });
+    </script>
+
+    <script src="js/admin.js"></script>
+</body>
+</html>

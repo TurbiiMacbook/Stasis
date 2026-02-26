@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STASIS| 2026 COLLECTION</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐆</text></svg>">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        /* Typing Effect Styles */
+        .typing-container {
+            color: #666;
+            font-size: 1.1rem;
+            letter-spacing: 0.1em;
+            min-height: 1.5em; /* Prevents page jumping */
+        }
+        
+        .cursor {
+            color: #fff;
+            font-weight: bold;
+            animation: blink 0.8s infinite;
+            margin-left: 2px;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .bag-count {
+            background: #fff;
+            color: #000;
+            padding: 2px 6px;
+            border-radius: 50%;
+            font-size: 0.7rem;
+            margin-left: 5px;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="logo">STASIS</div>
+        <div class="nav-links">
+            <a href="cart.html" style="color:white; text-decoration:none; font-weight:700;">
+                BAG <span id="cart-count" class="bag-count">0</span>
+            </a>
+        </div>
+    </nav>
+
+    <header style="padding: 100px 6%; text-align: center;">
+        <h1 style="font-size: 4rem; font-weight: 900; margin-bottom: 10px; letter-spacing: -0.02em;">STASIS</h1>
+        
+        <p class="typing-container">
+            <span id="typing-text"></span><span class="cursor">|.</span>
+        </p>
+    </header>
+
+    <div id="products" class="product-grid">
+        </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/config.js"></script>
+    <script src="js/store.js"></script>
+
+  <script>
+        // Looping Typewriter Logic
+        const phrases = [
+            "CURATED STREETWEAR FOR THE MODERN ICON",
+            "LIMITED DROPS ONLY",
+            "DESIGNED FOR THE REBELS",
+            "STASIS © 2026"
+        ];
+
+        let phraseIndex = 0;
+        let charIndex = 0;
+        let isDeleting = false;
+        const typingElement = document.getElementById("typing-text");
+
+        const typeSpeed = 100;   // Speed of typing
+        const backSpeed = 50;    // Speed of backspacing
+        const pauseTime = 2000;  // Time it stays typed before deleting
+
+        function playTypewriter() {
+            const currentPhrase = phrases[phraseIndex];
+            
+            if (isDeleting) {
+                // Backspacing: remove one character
+                typingElement.textContent = currentPhrase.substring(0, charIndex - 1);
+                charIndex--;
+            } else {
+                // Typing: add one character
+                typingElement.textContent = currentPhrase.substring(0, charIndex + 1);
+                charIndex++;
+            }
+
+            // Logic: Phrase completed
+            if (!isDeleting && charIndex === currentPhrase.length) {
+                isDeleting = true;
+                setTimeout(playTypewriter, pauseTime); // Wait at the end
+            } 
+            // Logic: Deletion completed
+            else if (isDeleting && charIndex === 0) {
+                isDeleting = false;
+                phraseIndex = (phraseIndex + 1) % phrases.length; // Move to next phrase
+                setTimeout(playTypewriter, 500); // Small pause before next word
+            } 
+            // Regular typing/deleting step
+            else {
+                setTimeout(playTypewriter, isDeleting ? backSpeed : typeSpeed);
+            }
+        }
+
+        // Initialize when page loads
+        document.addEventListener("DOMContentLoaded", () => {
+            playTypewriter();
+        });
+    </script>
+
+    <footer style="padding: 60px 6%; border-top: 1px solid var(--border); margin-top: 100px; display: flex; gap: 30px;">
+    <button onclick="contactSupport()" class="btn-footer">CONTACT</button>
+    <button onclick="showRefundPolicy()" class="btn-footer">REFUND POLICY</button>
+</footer>
+
+<div id="refund-modal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <h2 style="letter-spacing: 5px;">REFUND POLICY</h2>
+        <p>ALL SALES ARE FINAL. DUE TO THE LIMITED NATURE OF STASIS RELEASES, WE DO NOT ACCEPT RETURNS OR EXCHANGES UNLESS THE ITEM IS PROVEN DEFECTIVE.</p>
+        <p>CONTACT SUPPORT WITHIN 24 HOURS OF DELIVERY FOR DEFECTIVE CLAIMS.</p>
+    </div>
+</div>
+
+</body>
+</html>

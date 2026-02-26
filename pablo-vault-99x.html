@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>STASIS | SALES LOG</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐆</text></svg>">
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/config.js"></script>
+    <style>
+        body { background: #000; color: #fff; font-family: 'Inter', sans-serif; padding: 40px; }
+        .header-flex { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; }
+        
+        /* Search Bar */
+        #search-input { 
+            background: #111; border: 1px solid #222; color: #fff; padding: 12px 20px; 
+            width: 300px; border-radius: 4px; outline: none; transition: 0.3s;
+        }
+        #search-input:focus { border-color: #555; }
+
+        .order-card { border: 1px solid #222; padding: 25px; margin-bottom: 25px; border-radius: 4px; background: #0a0a0a; transition: 0.3s; }
+        .order-card:hover { border-color: #444; }
+        
+        .tag { background: #fff; color: #000; padding: 4px 10px; font-size: 10px; font-weight: 900; border-radius: 2px; text-transform: uppercase; }
+        
+        /* Address Box */
+        .address-box { 
+            margin: 15px 0; padding: 15px; background: #111; border-left: 3px solid #fff; 
+            font-size: 13px; line-height: 1.6; color: #ddd;
+        }
+        
+        .item-line { font-size: 12px; color: #888; border-bottom: 1px solid #1a1a1a; padding: 8px 0; display: flex; justify-content: space-between; }
+        .btn-logout { background: none; border: 1px solid #444; color: #444; padding: 8px 15px; cursor: pointer; font-size: 11px; }
+        .btn-logout:hover { color: #fff; border-color: #fff; }
+    </style>
+</head>
+<body>
+
+    <div class="header-flex">
+        <div>
+            <h1 style="letter-spacing: 8px; margin: 0; font-weight: 900;">SALES LOG</h1>
+            <p style="color: #444; font-size: 12px; margin-top: 5px;">STASIS INTERNAL MANAGEMENT</p>
+        </div>
+        <div style="display: flex; gap: 20px;">
+            <input type="text" id="search-input" placeholder="SEARCH BY EMAIL OR REF..." onkeyup="filterOrders()">
+            <button class="btn-logout" onclick="logout()">LOGOUT</button>
+        </div>
+    </div>
+
+    <div id="orders-list">Loading orders...</div>
+
+    <script>
+        let allOrders = []; // Global store for filtering
+
+        async function loadOrders() {
+            const { data, error } = await _supabase
+                .from('orders')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                console.error(error);
+                document.getElementById('orders-list').innerText = "Error loading data.";
+                return;
+            }
+
+            allOrders = data;
+            renderOrders(allOrders);
+        }
+
+        function renderOrders(ordersToRender) {
+            const container = document.getElementById('orders-list');
+            if (ordersToRender.length === 0) {
+                container.innerHTML = `<p style="color:#444; text-align:center; padding:50px;">NO ORDERS FOUND.</p>`;
+                return;
+            }
+
+            container.innerHTML = ordersToRender.map(order => `
+                <div class="order-card">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+                        <div>
+                            <strong style="font-size: 1.1rem; letter-spacing: 1px;">${order.customer_email}</strong>
+                            <p style="font-size: 10px; color: #444; margin-top: 5px;">
+                                REF: ${order.payment_ref} | ${new Date(order.created_at).toLocaleString()}
+                            </p>
+                        </div>
+                        <span class="tag">${order.status || 'PAID'}</span>
+                    </div>
+
+                    <div class="address-box">
+                        <span style="font-size: 9px; color: #555; display: block; margin-bottom: 5px; font-weight: bold; letter-spacing: 1px;">SHIPPING DESTINATION</span>
+                        📍 ${order.shipping_address || 'NO ADDRESS PROVIDED'}
+                    </div>
+
+                    <div style="margin: 20px 0;">
+                        ${order.items.map(i => `
+                            <div class="item-line">
+                                <span>${i.qty}x ${i.name.toUpperCase()}</span>
+                                <span style="color: #555;">₦${(i.price * i.qty).toLocaleString()}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div style="text-align:right; font-weight:900; font-size: 1.2rem; border-top: 1px solid #222; padding-top: 15px;">
+                        TOTAL: ₦${order.total_amount.toLocaleString()}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- SEARCH FILTER LOGIC ---
+        function filterOrders() {
+            const query = document.getElementById('search-input').value.toLowerCase();
+            const filtered = allOrders.filter(order => 
+                order.customer_email.toLowerCase().includes(query) || 
+                order.payment_ref.toLowerCase().includes(query)
+            );
+            renderOrders(filtered);
+        }
+
+        async function logout() {
+            await _supabase.auth.signOut();
+            window.location.href = "login.html";
+        }
+
+        // Auth Protection
+        _supabase.auth.onAuthStateChange((event, session) => {
+            if (session) loadOrders();
+            else window.location.href = "login.html";
+        });
+    </script>
+</body>
+</html>
